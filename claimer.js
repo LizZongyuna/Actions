@@ -1,12 +1,10 @@
 "use strict";
 
-const { writeFile, writeFileSync, existsSync, readFileSync } = require("fs");
-if (!existsSync(`${__dirname}/data/config.json`)) {
-    writeFileSync(`${__dirname}/data/config.json`, readFileSync(`${__dirname}/data/config.example.json`));
-}
-if (!existsSync(`${__dirname}/data/history.json`)) {
-    writeFileSync(`${__dirname}/data/history.json`, "{}");
-}
+const { readFileSync, writeFile } = require("fs");
+const { ensureFile, pushNotify } = require(`${__dirname}/src/utils`);
+
+ensureFile(`${__dirname}/data/config.json`, () => readFileSync(`${__dirname}/data/config.example.json`));
+ensureFile(`${__dirname}/data/history.json`, () => "{}");
 
 const { "Launcher": EpicGames } = require("epicgames-client");
 const { freeGamesPromotions } = require(`${__dirname}/src/gamePromotions`);
@@ -81,9 +79,7 @@ function sleep(delay) {
             let client = new EpicGames(clientOptions);
 
             if (!await client.init()) {
-                let errMess = "Error while initialize process.";
-                notificationMessages.push(errMess);
-                Logger.error(errMess);
+                pushNotify(notificationMessages, Logger, "Error while initialize process.");
                 break;
             }
 
@@ -101,9 +97,7 @@ function sleep(delay) {
 
             let success = await client.login({ useDeviceAuth }).catch(() => false);
             if (!success) {
-                let errMess = `Failed to login as ${email}`;
-                notificationMessages.push(errMess);
-                Logger.error(errMess);
+                pushNotify(notificationMessages, Logger, `Failed to login as ${email}`);
                 continue;
             }
 
@@ -130,9 +124,7 @@ function sleep(delay) {
                         && err.response.body
                         && err.response.body.errorCode === "errors.com.epicgames.purchase.purchase.captcha.challenge") {
                         // It's pointless to try next one as we'll be asked for captcha again.
-                        let errMess = "Aborting! Captcha detected.";
-                        notificationMessages.push(errMess);
-                        Logger.error(errMess);
+                        pushNotify(notificationMessages, Logger, "Aborting! Captcha detected.");
                         break;
                     }
                 }

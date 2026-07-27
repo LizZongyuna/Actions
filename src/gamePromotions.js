@@ -17,34 +17,26 @@ async function getAddonForSlug(client, slug) {
     return false;
 }
 
+function resolveOffer(result, promo) {
+    let page = result.pages ? result.pages.find((p) => p.offer.id === promo.id) || result.pages[0] : result;
+    return { "namespace": page.offer.namespace, "id": page.offer.id };
+}
+
 async function getOfferId(client, promo, locale = "en-US") {
-    let id = null;
-    let namespace = null;
     let slug = (promo.productSlug || promo.urlSlug).split("/")[0];
-    let isBundle = (promo) => Boolean(promo.categories.find((cat) => cat.path === "bundles"));
-    let isAddon = (promo) => promo.offerType === "EDITION" || Boolean(promo.categories.find((cat) => cat.path === "addons"));
+    let isBundle = (p) => Boolean(p.categories.find((cat) => cat.path === "bundles"));
+    let isAddon = (p) => p.offerType === "EDITION" || Boolean(p.categories.find((cat) => cat.path === "addons"));
 
     if (isAddon(promo)) {
         let result = await getAddonForSlug(client, slug, locale);
-        // eslint-disable-next-line prefer-destructuring
-        id = result.data.StorePageMapping.mapping.mappings.offerId;
-    } else if (isBundle(promo)) {
-        let result = await client.getBundleForSlug(slug, locale);
-        let page = result.pages ? result.pages.find((p) => p.offer.id === promo.id) || result.pages[0] : result;
-        // eslint-disable-next-line prefer-destructuring
-        id = page.offer.id;
-        // eslint-disable-next-line prefer-destructuring
-        namespace = page.offer.namespace;
-    } else {
-        let result = await client.getProductForSlug(slug, locale);
-        let page = result.pages ? result.pages.find((p) => p.offer.id === promo.id) || result.pages[0] : result;
-        // eslint-disable-next-line prefer-destructuring
-        id = page.offer.id;
-        // eslint-disable-next-line prefer-destructuring
-        namespace = page.offer.namespace;
+        return { "namespace": null, "id": result.data.StorePageMapping.mapping.mappings.offerId };
     }
 
-    return { namespace, id };
+    let getForSlug = isBundle(promo)
+        ? client.getBundleForSlug.bind(client)
+        : client.getProductForSlug.bind(client);
+
+    return resolveOffer(await getForSlug(slug, locale), promo);
 }
 
 async function freeGamesPromotions(client, country = "US", allowCountries = "US", locale = "en-US") {
