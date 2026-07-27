@@ -8,7 +8,9 @@ function httpsRequest(params, postData) {
         let req = HTTPS.request(params, (response) => {
             // reject on bad status
             if (response.statusCode < 200 || response.statusCode >= 300) {
+                response.resume();
                 rej(new Error(`HTTP Error ${response.statusCode}`));
+                return;
             }
 
             // cumulate data
@@ -17,12 +19,19 @@ function httpsRequest(params, postData) {
                 body.push(chunk);
             });
 
+            // reject on response stream error, instead of crashing the process
+            response.on("error", (err) => rej(err));
+
             // resolve on end
             response.on("end", () => {
                 try {
-                    body = JSON.parse(Buffer.concat(body).toString());
+                    let releases = JSON.parse(Buffer.concat(body).toString());
+                    if (!Array.isArray(releases) || !releases[0] || typeof releases[0].tag_name !== "string") {
+                        throw new Error("Unexpected releases response from GitHub API");
+                    }
+
                     // Get latest release, remove "v" prefix.
-                    return res(body[0].tag_name.substring(1));
+                    return res(releases[0].tag_name.substring(1));
                 } catch (e) {
                     return rej(e);
                 }

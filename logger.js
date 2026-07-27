@@ -3,6 +3,15 @@ const colors = require("colors");
 const fs = require("fs");
 const path = require("path");
 
+function appendLine(file, line) {
+    fs.appendFile(file, `\r\n${line}`, { "encoding": "utf8" }, (err) => {
+        if (err) {
+            // eslint-disable-next-line no-console
+            console.error(`Failed to write log file ${file} (${err.message})`);
+        }
+    });
+}
+
 module.exports = {
     "format":     " {{timestamp}} | {{title}} | {{message}}",
     "dateformat": "yyyy-mm-dd | HH:MM:ss.l",
@@ -27,13 +36,9 @@ module.exports = {
         // eslint-disable-next-line no-console
         console.log(data.output);
 
-        const streamoptions = {
-            "flags":    "a",
-            "encoding": "utf8",
-        };
-        fs.createWriteStream(path.join(__dirname, "claimer.log"), streamoptions).write(`\r\n${data.rawoutput}`);
+        appendLine(path.join(__dirname, "claimer.log"), data.rawoutput);
         if (data.logpath) {
-            fs.createWriteStream(data.logpath, streamoptions).write(`\r\n${data.rawoutput}`);
+            appendLine(data.logpath, data.rawoutput);
         }
     },
 };
