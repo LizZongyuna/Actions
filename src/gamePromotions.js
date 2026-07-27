@@ -6,7 +6,7 @@ async function getAddonForSlug(client, slug) {
 
     try {
         const { data } = await client.http.sendGet(
-            URL.replace("{{slug}}", slug),
+            URL.replace("{{slug}}", encodeURIComponent(slug)),
         );
 
         return data;
@@ -26,6 +26,9 @@ async function getOfferId(client, promo, locale = "en-US") {
 
     if (isAddon(promo)) {
         let result = await getAddonForSlug(client, slug, locale);
+        if (!result) {
+            throw new Error(`Failed to resolve offer id for slug ${slug}`);
+        }
         // eslint-disable-next-line prefer-destructuring
         id = result.data.StorePageMapping.mapping.mappings.offerId;
     } else if (isBundle(promo)) {

@@ -1,11 +1,14 @@
 "use strict";
 
 const { writeFile, writeFileSync, existsSync, readFileSync } = require("fs");
+const PRIVATE_FILE_MODE = 0o600;
+
 if (!existsSync(`${__dirname}/data/config.json`)) {
-    writeFileSync(`${__dirname}/data/config.json`, readFileSync(`${__dirname}/data/config.example.json`));
+    let example = readFileSync(`${__dirname}/data/config.example.json`);
+    writeFileSync(`${__dirname}/data/config.json`, example, { "mode": PRIVATE_FILE_MODE });
 }
 if (!existsSync(`${__dirname}/data/history.json`)) {
-    writeFileSync(`${__dirname}/data/history.json`, "{}");
+    writeFileSync(`${__dirname}/data/history.json`, "{}", { "mode": PRIVATE_FILE_MODE });
 }
 
 const { "Launcher": EpicGames } = require("epicgames-client");
@@ -34,7 +37,8 @@ function appriseNotify(appriseUrl, notificationMessages) {
             appriseUrl,
         ]);
 
-        let output = s.stdout ? s.stdout.toString() : "ERROR: Maybe apprise not found?";
+        let redact = (text) => text.split(appriseUrl).join("[redacted]");
+        let output = s.stdout ? redact(s.stdout.toString()) : "ERROR: Maybe apprise not found?";
         if (output && output.includes("ERROR")) {
             Logger.error(`Failed to send push notification (${output})`);
         } else if (output) {
@@ -49,7 +53,7 @@ function appriseNotify(appriseUrl, notificationMessages) {
 
 function write(path, data) {
     // eslint-disable-next-line no-extra-parens
-    return new Promise((res, rej) => writeFile(path, data, (err) => (err ? rej(err) : res(true))));
+    return new Promise((res, rej) => writeFile(path, data, { "mode": PRIVATE_FILE_MODE }, (err) => (err ? rej(err) : res(true))));
 }
 
 function sleep(delay) {
