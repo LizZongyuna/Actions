@@ -36,6 +36,7 @@
     "main": "claimer.js",
     "scripts": {
         "test": "mocha",
+        "coverage": "nyc mocha",
         "start": "node claimer.js"
     },
     "license": "MIT",
@@ -51,9 +52,10 @@
     "devDependencies": {
         "@babel/core": "latest",
         "@babel/eslint-parser": "latest",
-        "chai": "*",
+        "chai": "^4.5.0",
         "eslint": "latest",
-        "mocha": "*"
+        "mocha": "*",
+        "nyc": "^17.1.0"
     },
     "dependencies": {
         "colors": "^1.4.0",
