@@ -11,10 +11,8 @@ async function getAddonForSlug(client, slug) {
 
         return data;
     } catch (err) {
-        client.debug.print(new Error(err));
+        throw new Error(`Failed to fetch addon mapping for slug ${slug}: ${err.message || err}`, { "cause": err });
     }
-
-    return false;
 }
 
 async function getOfferId(client, promo, locale = "en-US") {
@@ -25,19 +23,25 @@ async function getOfferId(client, promo, locale = "en-US") {
     let isAddon = (promo) => promo.offerType === "EDITION" || Boolean(promo.categories.find((cat) => cat.path === "addons"));
 
     if (isAddon(promo)) {
-        let result = await getAddonForSlug(client, slug, locale);
+        let result = await getAddonForSlug(client, slug);
+        let mapping = result && result.data && result.data.StorePageMapping && result.data.StorePageMapping.mapping;
+        if (!mapping || !mapping.mappings || !mapping.mappings.offerId) {
+            throw new Error(`No addon offer id found for slug ${slug}`);
+        }
+
         // eslint-disable-next-line prefer-destructuring
-        id = result.data.StorePageMapping.mapping.mappings.offerId;
-    } else if (isBundle(promo)) {
-        let result = await client.getBundleForSlug(slug, locale);
-        let page = result.pages ? result.pages.find((p) => p.offer.id === promo.id) || result.pages[0] : result;
-        // eslint-disable-next-line prefer-destructuring
-        id = page.offer.id;
-        // eslint-disable-next-line prefer-destructuring
-        namespace = page.offer.namespace;
+        id = mapping.mappings.offerId;
     } else {
-        let result = await client.getProductForSlug(slug, locale);
-        let page = result.pages ? result.pages.find((p) => p.offer.id === promo.id) || result.pages[0] : result;
+        let result = isBundle(promo)
+            ? await client.getBundleForSlug(slug, locale)
+            : await client.getProductForSlug(slug, locale);
+        let page = result && result.pages
+            ? result.pages.find((p) => p.offer.id === promo.id) || result.pages[0]
+            : result;
+        if (!page || !page.offer || !page.offer.id) {
+            throw new Error(`No offer found for slug ${slug}`);
+        }
+
         // eslint-disable-next-line prefer-destructuring
         id = page.offer.id;
         // eslint-disable-next-line prefer-destructuring
@@ -47,19 +51,45 @@ async function getOfferId(client, promo, locale = "en-US") {
     return { namespace, id };
 }
 
-async function freeGamesPromotions(client, country = "US", allowCountries = "US", locale = "en-US") {
+/**
+ * Fetches the currently free game promotions and resolves their offer ids.
+ * Offers that cannot be resolved are reported to `onOfferError` and skipped;
+ * without such a handler, the first resolution failure is propagated.
+ */
+async function freeGamesPromotions(client, country = "US", allowCountries = "US", locale = "en-US", onOfferError = null) {
     let { data } = await client.freeGamesPromotions(country, allowCountries, locale);
-    let { elements } = data.Catalog.searchStore;
+    let elements = data
+        && data.Catalog
+        && data.Catalog.searchStore
+        && data.Catalog.searchStore.elements;
+    if (!Array.isArray(elements)) {
+        throw new Error("Unexpected response from Epic Games free games promotions endpoint");
+    }
+
     let free = elements.filter((offer) => offer.promotions
         && offer.promotions.promotionalOffers.length > 0
         && offer.promotions.promotionalOffers[0].promotionalOffers.find((p) => p.discountSetting.discountPercentage === 0));
 
-    let freeOffers = await Promise.all(free.map(async(promo) => {
+    let results = await Promise.allSettled(free.map(async(promo) => {
         let { title } = promo;
         let { namespace, id } = await getOfferId(client, promo, locale);
         namespace = namespace || promo.namespace;
         return { title, id, namespace };
     }));
+
+    let freeOffers = [];
+    for (let [index, result] of results.entries()) {
+        if (result.status === "fulfilled") {
+            freeOffers.push(result.value);
+            continue;
+        }
+
+        if (!onOfferError) {
+            throw result.reason;
+        }
+
+        onOfferError(free[index], result.reason);
+    }
 
     return freeOffers;
 }
