@@ -1,0 +1,11 @@
+{
+    "all": true,
+    "include": [
+        "logger.js",
+        "src/**/*.js"
+    ],
+    "reporter": [
+        "text",
+        "lcov"
+    ]
+}
