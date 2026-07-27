@@ -31,9 +31,10 @@ module.exports = {
             "flags":    "a",
             "encoding": "utf8",
         };
-        fs.createWriteStream(path.join(__dirname, "claimer.log"), streamoptions).write(`\r\n${data.rawoutput}`);
+        const append = (logpath) => fs.createWriteStream(logpath, streamoptions).write(`\r\n${data.rawoutput}`);
+        append(path.join(__dirname, "claimer.log"));
         if (data.logpath) {
-            fs.createWriteStream(data.logpath, streamoptions).write(`\r\n${data.rawoutput}`);
+            append(data.logpath);
         }
     },
 };
