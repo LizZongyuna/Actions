@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "0 18 * * *"
 
+permissions:
+  contents: read
+
 jobs:
   EFC:
     name: Claim Freebie
@@ -13,8 +16,9 @@ jobs:
         env:
           EG_AUTH_JSON: ${{ secrets.EG_AUTH_JSON }}
         run: |
-          mkdir "$GITHUB_WORKSPACE/data"
-          echo "$EG_AUTH_JSON" > $GITHUB_WORKSPACE/data/device_auths.json
+          mkdir -p "$GITHUB_WORKSPACE/data"
+          umask 077
+          printf '%s' "$EG_AUTH_JSON" > "$GITHUB_WORKSPACE/data/device_auths.json"
           wget https://raw.githubusercontent.com/Revadike/epicgames-freebies-claimer/master/data/config.example.json \
             -O "$GITHUB_WORKSPACE/data/config.example.json"
 
@@ -22,7 +26,9 @@ jobs:
         env:
           EG_CONFIG_JSON: ${{ secrets.EG_CONFIG_JSON }}
         if: ${{ env.EG_CONFIG_JSON != null }}
-        run: echo "$EG_CONFIG_JSON" > $GITHUB_WORKSPACE/data/config.json
+        run: |
+          umask 077
+          printf '%s' "$EG_CONFIG_JSON" > "$GITHUB_WORKSPACE/data/config.json"
 
       - name: Claim
         env:
@@ -31,3 +37,7 @@ jobs:
           docker run --rm --pull always \
             --volume "$GITHUB_WORKSPACE/data:/app/data" \
             ghcr.io/jackblk/epicgames-freebies-claimer:latest
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f "$GITHUB_WORKSPACE/data/device_auths.json" "$GITHUB_WORKSPACE/data/config.json"

@@ -49,15 +49,15 @@
     "homepage": "https://github.com/revadike/epicgames-freebies-claimer",
     "url": "https://github.com/revadike/epicgames-freebies-claimer",
     "devDependencies": {
-        "@babel/core": "latest",
-        "@babel/eslint-parser": "latest",
-        "chai": "*",
-        "eslint": "latest",
-        "mocha": "*"
+        "@babel/core": "^7.20.0",
+        "@babel/eslint-parser": "^7.19.0",
+        "chai": "^4.3.7",
+        "eslint": "^8.30.0",
+        "mocha": "^10.2.0"
     },
     "dependencies": {
-        "colors": "^1.4.0",
-        "epicgames-client": "Revadike/node-epicgames-client#develop",
+        "colors": "1.4.0",
+        "epicgames-client": "github:Revadike/node-epicgames-client#564bcd079eb00b239da976d5e3bf7c786865a79b",
         "tracer": "^1.0.3"
     }
 }
